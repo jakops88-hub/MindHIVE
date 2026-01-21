@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mind HIVE - Internal Systems Orchestrator</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0f0f1e;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #a0a0c0;
+            font-size: 1.1rem;
+        }
+
+        .input-section {
+            max-width: 800px;
+            margin: 0 auto 40px;
+            background: #1a1a2e;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #b0b0d0;
+            font-weight: 500;
+        }
+
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: #0f0f1e;
+            border: 2px solid #2a2a4e;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-group textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .analyze-button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .analyze-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2rem;
+        }
+
+        .error {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #3e1f1f;
+            border: 2px solid #c04040;
+            border-radius: 8px;
+            color: #ff6b6b;
+        }
+
+        .void-container {
+            position: relative;
+            min-height: 600px;
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 40px;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.5);
+        }
+
+        .blob-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: floatIn 1s ease-out;
+        }
+
+        @keyframes floatIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .blob {
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 40px currentColor;
+            animation: pulse 3s ease-in-out infinite, float 6s ease-in-out infinite;
+            position: relative;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.9;
+            }
+            50% {
+                transform: scale(1.05);
+                opacity: 1;
+            }
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        .blob-name {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .blob-info {
+            margin-top: 20px;
+            text-align: center;
+            max-width: 300px;
+        }
+
+        .blob-info h3 {
+            color: #ffffff;
+            margin-bottom: 8px;
+            font-size: 1.3rem;
+        }
+
+        .blob-info p {
+            color: #b0b0d0;
+            font-style: italic;
+            line-height: 1.4;
+        }
+
+        .blob-energy {
+            margin-top: 8px;
+            color: #808090;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #606080;
+            font-size: 1.2rem;
+            padding: 60px;
+        }
+
+        .empty-state p {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        function MindHIVE() {
+            const [apiKey, setApiKey] = useState('');
+            const [dilemma, setDilemma] = useState('');
+            const [voices, setVoices] = useState([]);
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState('');
+
+            const analyzeDialemma = async () => {
+                if (!apiKey.trim()) {
+                    setError('Please enter your OpenAI API key');
+                    return;
+                }
+
+                if (!dilemma.trim()) {
+                    setError('Please enter a dilemma to analyze');
+                    return;
+                }
+
+                setLoading(true);
+                setError('');
+                setVoices([]);
+
+                const systemPrompt = `You are an Internal Systems Orchestrator. Your role is to identify the internal parts or voices within a person that are in conflict regarding their dilemma.
+
+Analyze the user's dilemma and identify 2-3 distinct internal parts/voices that represent different perspectives, needs, or fears.
+
+YOU MUST respond with ONLY valid JSON in the following format, no other text:
+
+{
+  "voices": [
+    {
+      "name": "string (e.g., 'The Cautious One', 'The Ambitious Self')",
+      "color": "hex color code (e.g., '#ff6b6b' for red/anger, '#4dabf7' for blue/fear, '#51cf66' for green/hope)",
+      "energy": number between 1-100,
+      "statement": "A brief first-person statement from this part (1 sentence)"
+    }
+  ]
+}
+
+Rules:
+- Return ONLY the JSON object, nothing else
+- Include 2-3 voices
+- Each voice represents a distinct internal part
+- Energy reflects how strongly this part is activated
+- Colors should reflect the emotional tone: reds/oranges for urgent/angry, blues for cautious/fearful, greens for hopeful, purples for spiritual/deeper wisdom, yellows for joyful/optimistic`;
+
+                try {
+                    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: 'gpt-4o-mini',
+                            messages: [
+                                { role: 'system', content: systemPrompt },
+                                { role: 'user', content: dilemma }
+                            ],
+                            temperature: 0.8,
+                            response_format: { type: "json_object" }
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error?.message || 'API request failed');
+                    }
+
+                    const data = await response.json();
+                    const content = data.choices[0].message.content;
+                    const parsed = JSON.parse(content);
+
+                    if (parsed.voices && Array.isArray(parsed.voices)) {
+                        setVoices(parsed.voices);
+                    } else {
+                        throw new Error('Invalid response format from API');
+                    }
+                } catch (err) {
+                    setError(`Error: ${err.message}`);
+                    console.error(err);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return (
+                <div className="app-container">
+                    <div className="header">
+                        <h1>Mind HIVE</h1>
+                        <p>Visualize Your Internal Voices</p>
+                    </div>
+
+                    <div className="input-section">
+                        <div className="input-group">
+                            <label htmlFor="api-key">OpenAI API Key (Required)</label>
+                            <input
+                                id="api-key"
+                                type="password"
+                                placeholder="sk-..."
+                                value={apiKey}
+                                onChange={(e) => setApiKey(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="input-group">
+                            <label htmlFor="dilemma">Your Dilemma</label>
+                            <textarea
+                                id="dilemma"
+                                placeholder="e.g., Should I quit my job and start my own business?"
+                                value={dilemma}
+                                onChange={(e) => setDilemma(e.target.value)}
+                            />
+                        </div>
+
+                        <button
+                            className="analyze-button"
+                            onClick={analyzeDialemma}
+                            disabled={loading}
+                        >
+                            {loading ? 'Analyzing...' : 'Analyze Dilemma'}
+                        </button>
+                    </div>
+
+                    {error && (
+                        <div className="error">
+                            {error}
+                        </div>
+                    )}
+
+                    {loading && (
+                        <div className="loading">
+                            Connecting to your internal system...
+                        </div>
+                    )}
+
+                    <div className="void-container">
+                        {voices.length === 0 && !loading && (
+                            <div className="empty-state">
+                                <p>The Void awaits...</p>
+                                <p>Enter your dilemma above to reveal your internal voices</p>
+                            </div>
+                        )}
+
+                        {voices.map((voice, index) => {
+                            const size = voice.energy * 2.5; // Convert energy (1-100) to pixels
+                            const animationDelay = `${index * 0.2}s`;
+
+                            return (
+                                <div
+                                    key={index}
+                                    className="blob-container"
+                                    style={{ animationDelay }}
+                                >
+                                    <div
+                                        className="blob"
+                                        style={{
+                                            width: `${size}px`,
+                                            height: `${size}px`,
+                                            backgroundColor: voice.color,
+                                            color: voice.color,
+                                            animationDelay: `${index * 0.5}s`
+                                        }}
+                                    >
+                                        {size > 120 && (
+                                            <span className="blob-name">{voice.name}</span>
+                                        )}
+                                    </div>
+                                    <div className="blob-info">
+                                        {size <= 120 && <h3>{voice.name}</h3>}
+                                        <p>"{voice.statement}"</p>
+                                        <div className="blob-energy">
+                                            Energy: {voice.energy}/100
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<MindHIVE />, document.getElementById('root'));
+    </script>
+</body>
+</html>
